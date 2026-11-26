@@ -465,10 +465,6 @@
 </head>
 <body>
 
-<div class="theme" role="group" aria-label="Theme"><span id="themeLbl">ธีม</span>
-  <button class="b1" data-t="blush" title="Blush"></button>
-  <button class="b2" data-t="water" title="Watercolor"></button>
-</div>
 <div class="mwrap"><button class="music" id="musicBtn" aria-label="Music">♪</button></div>
 <audio id="bgm" src="music.mp3" loop preload="auto" playsinline></audio>
 
@@ -1048,7 +1044,6 @@ book.addEventListener("touchend", e=>{
 })();
 
 let theme="water";
-try{const t=localStorage.getItem("wtheme"); if(t==="blush"||t==="water") theme=t;}catch(e){}
 function applyTheme(){
   document.documentElement.classList.toggle("t-blush",theme==="blush");
   document.querySelectorAll(".theme button").forEach(b=>b.classList.toggle("on",b.dataset.t===theme));
