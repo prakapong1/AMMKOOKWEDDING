@@ -23,8 +23,8 @@
     .pc.out { opacity: 0; }
     .pc .card { background: #fff; padding: 1vw 1vw 0; border-radius: .4vw; box-shadow: 0 1.2vh 3.5vh rgba(94,58,51,.28);
       animation: drift var(--d) ease-in-out infinite alternate; }
-    .pc img { display: block; max-height: 62vh; max-width: 36vw; width: auto; height: auto; }
-    .pc .cc { min-height: 3.2vw; padding: .5vw .3vw .6vw; max-width: 36vw; box-sizing: border-box; color: #5e3a33; text-align: center; }
+    .pc img { display: block; max-height: 46vh; max-width: 28vw; width: auto; height: auto; }
+    .pc .cc { min-height: 3.2vw; padding: .5vw .3vw .6vw; max-width: 28vw; box-sizing: border-box; color: #5e3a33; text-align: center; }
     .pc .cc .t { font-size: 1.25vw; font-weight: 300; line-height: 1.35; }
     .pc .cc .n { font-family: 'Pinyon Script', cursive; font-size: 1.7vw; color: #a2685d; line-height: 1.1; }
     @keyframes drop { from { opacity: 0; transform: translate(-50%, -50%) rotate(calc(var(--r) * -1.5)) scale(1.5); } to { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r)) scale(1); } }
@@ -147,6 +147,18 @@
     } catch (e) { if (!window.__shown) { $('empty').style.display = 'flex'; } $('empty').textContent = 'โหลดรูปไม่ได้: ' + ((e && e.message) || e); return null; }
   }
 
+  // ตำแหน่งวางรูปกระจายทั่วจอ (เว้นมุมโลโก้กับ QR) วนใช้ทีละช่องแบบสุ่มลำดับ
+  const SLOTS = [[22,38],[50,35],[78,38],[24,64],[50,66],[73,62],[36,51],[64,50]];
+  let slotOrder = [], lastSlot = -1;
+  function nextSlot() {
+    if (!slotOrder.length) {
+      slotOrder = SLOTS.map((_, i) => i).sort(() => Math.random() - .5);
+      if (slotOrder[0] === lastSlot) slotOrder.push(slotOrder.shift());
+    }
+    lastSlot = slotOrder.shift();
+    return SLOTS[lastSlot];
+  }
+
   function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
 
   function show(src, p, isNew) {
@@ -158,9 +170,10 @@
     el.className = 'pc in';
     el.dataset.id = p.id;
     // สุ่มตำแหน่งกลางจอ (เว้นมุมโลโก้กับ QR) และองศาเอียง
-    el.style.left = (33 + Math.random() * 34) + 'vw';
-    el.style.top  = (44 + Math.random() * 12) + 'vh';
-    el.style.setProperty('--r', (Math.random() * 12 - 6).toFixed(1) + 'deg');
+    const slot = nextSlot();
+    el.style.left = (slot[0] + Math.random() * 6 - 3) + 'vw';
+    el.style.top  = (slot[1] + Math.random() * 6 - 3) + 'vh';
+    el.style.setProperty('--r', (Math.random() * 16 - 8).toFixed(1) + 'deg');
     el.style.zIndex = ++zTop;
     const cap = (p.caption ? '<div class="t">' + esc(p.caption) + '</div>' : '') +
                 (p.name ? '<div class="n">' + esc(p.name) + '</div>' : '');
