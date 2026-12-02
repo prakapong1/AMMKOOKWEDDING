@@ -53,7 +53,6 @@
 <div class="reel" id="reel"><div class="pin t"></div><div class="pin b"></div><div class="strip" id="strip"></div></div>
 <div class="bar">
   <button id="spin">หมุนสุ่มรูป!</button>
-  <button class="ghost" id="reset">ล้างรายชื่อรูปที่ได้รางวัลแล้ว</button>
 </div>
 <div id="msg">กดปุ่ม หรือกด Space เพื่อเริ่มสุ่ม</div>
 
@@ -96,7 +95,7 @@
     if (spinning) return;
     await loadList();
     const cand = pool();
-    if (!cand.length) { $('msg').textContent = photos.length ? 'ทุกรูปได้รางวัลไปแล้ว กด "ล้างรายชื่อ" เพื่อเริ่มใหม่' : 'ยังไม่มีรูปให้สุ่ม'; return; }
+    if (!cand.length) { $('msg').textContent = photos.length ? 'ทุกรูปได้รางวัลไปแล้ว' : 'ยังไม่มีรูปให้สุ่ม'; return; }
     spinning = true; $('spin').disabled = true;
     const winner = cand[Math.floor(Math.random() * cand.length)];
 
@@ -154,8 +153,12 @@
   }
 
   $('spin').onclick = spin;
-  $('reset').onclick = () => { if (confirm('ล้างรายชื่อรูปที่ได้รางวัลแล้ว?')) { won = []; try { localStorage.removeItem('ak_won'); } catch (e) {} updateCount(); $('msg').textContent = 'ล้างแล้ว ทุกรูปกลับมาลุ้นได้ใหม่'; } };
-  document.addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); spin(); } });
+  // ล้างรายชื่อรูปที่ได้รางวัล: กดปุ่ม R บนคีย์บอร์ด (ไม่มีปุ่มบนจอ)
+  const resetWon = () => { if (confirm('ล้างรายชื่อรูปที่ได้รางวัลแล้ว?')) { won = []; try { localStorage.removeItem('ak_won'); } catch (e) {} updateCount(); $('msg').textContent = 'ล้างแล้ว ทุกรูปกลับมาลุ้นได้ใหม่'; } };
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); spin(); }
+    if (e.code === 'KeyR' && !spinning) resetWon();
+  });
   loadList();
 
 // กลีบดอกไม้ร่วง (แบบเดียวกับการ์ดออนไลน์)
