@@ -67,7 +67,15 @@
   const MAX_CARDS = 7;      // จำนวนรูปบนจอพร้อมกัน
   let zTop = 1;
   const $ = id => document.getElementById(id);
-  let photos = [], queue = [], known = new Set(), idx = -1, front = 1, loaded = false;
+  const NEW_MS = 5 * 60 * 1000;   // รูปที่ส่งมาไม่เกิน 5 นาที = รูปใหม่ (ขึ้นก่อน)
+  let photos = [];
+  // จำว่ารูปไหนเคยขึ้นจอแล้ว และขึ้นล่าสุดเมื่อไหร่ (เก็บในเบราว์เซอร์ ปิดแล้วเปิดใหม่ก็ยังจำได้)
+  let lastShown = {};
+  try { lastShown = JSON.parse(localStorage.getItem('ak_shown') || '{}'); } catch (e) {}
+  function markShown(id) {
+    lastShown[id] = Date.now();
+    try { localStorage.setItem('ak_shown', JSON.stringify(lastShown)); } catch (e) {}
+  }
   const srcCache = new Map();
 
   $('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=' +
@@ -99,17 +107,7 @@
 
   async function poll() {
     try {
-      const list = await call('listPhotos');
-      const ids = new Set(list.map(p => p.id));
-      for (const p of list) {
-        if (!known.has(p.id)) {
-          known.add(p.id);
-          if (loaded) queue.push(p);   // รูปที่เพิ่งส่งมา -> แทรกขึ้นจอก่อน
-        }
-      }
-      photos = list;                    // รูปที่ถูกลบใน Drive จะหายจากจอเอง
-      queue = queue.filter(p => ids.has(p.id));
-      loaded = true;
+      photos = await call('listPhotos');   // รูปที่ถูกลบใน Drive จะหายจากจอเอง
       $('empty').style.display = photos.length ? 'none' : 'flex';
       $('empty').textContent = 'ยังไม่มีรูปเลย สแกน QR มุมขวาล่างเพื่อเป็นคนแรก! 📸';
     } catch (e) {
@@ -120,10 +118,18 @@
   }
 
   function nextPhoto() {
-    if (queue.length) return { p: queue.shift(), isNew: true };
     if (!photos.length) return null;
-    idx = (idx + 1) % photos.length;
-    return { p: photos[idx], isNew: false };
+    const now = Date.now();
+    // 1) รูปใหม่ (ไม่เกิน 5 นาที) ที่ยังไม่เคยขึ้นจอ -> ขึ้นก่อน เรียงตามลำดับที่ส่งมา
+    const fresh = photos.filter(p => !lastShown[p.id] && now - p.t < NEW_MS).sort((a, b) => a.t - b.t);
+    if (fresh.length) return { p: fresh[0], isNew: true };
+    // 2) รูปเก่า: เลือกจากรูปที่ไม่ได้ขึ้นนานที่สุด (ยังไม่เคยขึ้นมาก่อน) แบบสุ่ม ไม่ไล่จากรูปแรก
+    const onScreen = new Set([...document.querySelectorAll('#pile .pc:not(.out)')].map(el => el.dataset.id));
+    let pool = photos.filter(p => !onScreen.has(p.id));
+    if (!pool.length) pool = photos.slice();
+    pool.sort((a, b) => (lastShown[a.id] || 0) - (lastShown[b.id] || 0));
+    const pick = pool.slice(0, Math.max(1, Math.ceil(pool.length / 4)));
+    return { p: pick[Math.floor(Math.random() * pick.length)], isNew: false };
   }
 
   function tryLoad(src) {
@@ -194,7 +200,8 @@
     const n = nextPhoto();
     if (n) {
       const src = await loadSrc(n.p);
-      if (src) show(src, n.p, n.isNew);
+      if (src) { show(src, n.p, n.isNew); markShown(n.p.id); }
+      else markShown(n.p.id);   // โหลดรูปไม่ได้ ข้ามไปก่อน
     }
     setTimeout(tick, n ? SLIDE_MS : 2000);
   }
